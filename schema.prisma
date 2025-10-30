@@ -1,0 +1,119 @@
+// SQLite-backed schema for "—портЋига"
+
+model Poll {
+  id        String       @id @default(cuid())
+  question  String
+  isActive  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  options   PollOption[]
+  votes     PollVote[]
+}
+
+model PollOption {
+  id       String     @id @default(cuid())
+  text     String
+  votes    Int        @default(0)
+  pollId   String
+  poll     Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  PollVote PollVote[]
+
+  @@index([pollId])
+}
+
+model PollVote {
+  id         String     @id @default(cuid())
+  pollId     String
+  optionId   String
+  voterLogin String
+  poll       Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option     PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  createdAt  DateTime   @default(now())
+
+  @@unique([pollId, voterLogin])
+  @@index([pollId])
+  @@index([optionId])
+}
+
+model Post {
+  id          String   @id @default(cuid())
+  text        String
+  authorLogin String
+  createdAt   DateTime @default(now())
+}
+
+model Message {
+  id          String   @id @default(cuid())
+  text        String
+  authorLogin String
+  createdAt   DateTime @default(now())
+  // New fields for messenger features
+  isDirect    Boolean  @default(false)
+  toLogin     String?
+  audioUrl    String?
+
+  @@index([isDirect])
+  @@index([toLogin])
+}
+
+model MediaItem {
+  id          String   @id @default(cuid())
+  url         String
+  mediaType   String // 'image' | 'video'
+  title       String?
+  authorLogin String
+  createdAt   DateTime @default(now())
+}
+
+model Presence {
+  id       String   @id @default(cuid())
+  login    String   @unique
+  lastSeen DateTime @default(now())
+}
+
+model AgeGroup {
+  id          String        @id @default(cuid())
+  name        String
+  sortOrder   Int           @default(0)
+  norms       Norm?
+  Competition Competition[]
+}
+
+model Norm {
+  id               String   @id @default(cuid())
+  ageGroupId       String   @unique
+  ageGroup         AgeGroup @relation(fields: [ageGroupId], references: [id], onDelete: Cascade)
+  run100mSecTarget Float // меньше лучше
+  longJumpCmTarget Int // больше лучше
+  pushUpsTarget    Int // больше лучше
+  squatsTarget     Int // больше лучше
+}
+
+model Competition {
+  id           String        @id @default(cuid())
+  name         String
+  ageGroupId   String
+  ageGroup     AgeGroup      @relation(fields: [ageGroupId], references: [id], onDelete: Restrict)
+  status       String        @default("pre") // pre | running | stopped | ended
+  startedAt    DateTime?
+  endedAt      DateTime?
+  createdAt    DateTime      @default(now())
+  participants Participant[]
+}
+
+model Participant {
+  id            String             @id @default(cuid())
+  name          String
+  competitionId String
+  competition   Competition        @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  results       ParticipantResult?
+}
+
+model ParticipantResult {
+  id            String      @id @default(cuid())
+  participantId String      @unique
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  time100mSec   Float?
+  longJumpCm    Int?
+  pushUps       Int?
+  squats        Int?
+}
